@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Vita</title>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Vita"/>
+<meta name="theme-color" content="#f0f4ff" id="themeColorMeta"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<link rel="manifest" href="manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --font: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  --r: 20px; --r-sm: 14px; --r-xs: 10px;
+  --ease: cubic-bezier(.4,0,.2,1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+  --t: .32s;
+
+  /* Light — airy blue-tinted whites */
+  --bg:        #eef2fb;
+  --bg2:       #e0e7f5;
+  --surface:   #ffffff;
+  --surface2:  #f5f7fd;
+  --surface3:  #ecf0fa;
+  --text:      #0d1333;
+  --text2:     #5a6182;
+  --text3:     #9aa0bc;
+  --border:    rgba(100,120,200,.1);
+  --sh-sm:     0 1px 4px rgba(50,80,200,.06), 0 1px 2px rgba(50,80,200,.04);
+  --sh:        0 2px 16px rgba(50,80,200,.08), 0 1px 4px rgba(50,80,200,.04);
+  --sh-lg:     0 8px 32px rgba(50,80,200,.12);
+
+  /* Accents */
+  --blue:    #2563eb;
+  --blue-lt: #3b82f6;
+  --teal:    #0ea5e9;
+  --green:   #22c55e;
+  --orange:  #f97316;
+  --red:     #ef4444;
+  --yellow:  #eab308;
+  --purple:  #8b5cf6;
+  --navy:    #1e3a5f;
+}
+
+[data-theme="dark"] {
+  /* Dark — deep navy / slate blue, NOT pitch black */
+  --bg:       #0f1729;
+  --bg2:      #1a2540;
+  --surface:  #1e2d4a;
+  --surface2: #253557;
+  --surface3: #2d3f68;
+  --text:     #e8edf8;
+  --text2:    rgba(200,215,255,.65);
+  --text3:    rgba(200,215,255,.35);
+  --border:   rgba(100,150,255,.12);
+  --sh-sm:    0 1px 4px rgba(0,0,0,.4);
+  --sh:       0 2px 16px rgba(0,0,0,.45);
+  --sh-lg:    0 8px 32px rgba(0,0,0,.55);
+}
+
+/* ═══════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:none}
+body{
+  font-family:var(--font);background:var(--bg);color:var(--text);
+  min-height:100dvh;
+  transition:background var(--t) var(--ease),color var(--t) var(--ease);
+  overscroll-behavior:none;-webkit-font-smoothing:antialiased;
+}
+
+/* ═══════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════ */
+#app{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.screens{flex:1;position:relative;overflow:hidden}
+.screen{
+  position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding-bottom:calc(90px + env(safe-area-inset-bottom));
+  padding-top:calc(env(safe-area-inset-top) + 10px);
+  opacity:0;transform:translateY(8px);pointer-events:none;
+  transition:opacity .26s var(--ease),transform .26s var(--ease);
+  scrollbar-width:none;
+}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{opacity:1;transform:none;pointer-events:all}
+
+/* ═══════════════════════════════════════════
+   TAB BAR
+═══════════════════════════════════════════ */
+.tab-bar{
+  position:fixed;bottom:0;left:0;right:0;
+  display:flex;align-items:flex-end;
+  padding:8px 0 calc(8px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:saturate(180%) blur(28px);
+  -webkit-backdrop-filter:saturate(180%) blur(28px);
+  border-top:1px solid var(--border);
+  z-index:200;
+}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;padding:2px 0;user-select:none;
+  transition:transform .18s var(--ease);
+}
+.tab:active{transform:scale(.82)}
+.tab-icon{font-size:22px;height:28px;display:flex;align-items:center;transition:transform .22s var(--spring)}
+.tab.active .tab-icon{transform:scale(1.18)}
+.tab-label{font-size:9.5px;font-weight:600;color:var(--text3);transition:color .22s;letter-spacing:.2px}
+.tab.active .tab-label{color:var(--blue)}
+
+/* ═══════════════════════════════════════════
+   SHARED COMPONENTS
+═══════════════════════════════════════════ */
+.page-title{font-size:30px;font-weight:900;letter-spacing:-.8px;padding:6px 20px 14px}
+.sec-row{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 8px}
+.sec-lbl{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text2)}
+.sec-action{font-size:13px;font-weight:700;color:var(--blue);cursor:pointer}
+
+.card{
+  background:var(--surface);border-radius:var(--r);padding:20px;
+  box-shadow:var(--sh);margin:0 16px 12px;
+  transition:background var(--t) var(--ease),box-shadow var(--t) var(--ease);
+}
+.card-sm{border-radius:var(--r-sm);padding:16px}
+
+.icon-btn{
+  width:38px;height:38px;border-radius:50%;
+  background:var(--surface2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;cursor:pointer;box-shadow:var(--sh-sm);
+  transition:all .18s var(--ease);
+}
+.icon-btn:active{transform:scale(.86)}
+
+/* Pill badge */
+.pill{
+  display:inline-flex;align-items:center;gap:4px;
+  background:var(--surface2);border-radius:50px;
+  padding:5px 11px;font-size:12px;font-weight:600;color:var(--text2);
+  border:1px solid var(--border);
+}
+
+/* ═══════════════════════════════════════════
+   HOME HEADER
+═══════════════════════════════════════════ */
+.home-hdr{display:flex;justify-content:space-between;align-items:flex-start;padding:8px 20px 0}
+.home-greeting{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:2px}
+.home-name{font-size:26px;font-weight:900;letter-spacing:-.6px}
+.home-date-row{padding:4px 20px 10px;display:flex;align-items:center;gap:8px}
+
+/* ═══════════════════════════════════════════
+   CALORIE RING CARD
+═══════════════════════════════════════════ */
+.ring-card{
+  background:var(--surface);border-radius:var(--r);
+  padding:22px 22px 18px;margin:0 16px 12px;box-shadow:var(--sh);
+}
+.ring-inner{display:flex;align-items:center;gap:20px}
+.ring-wrap{position:relative;flex-shrink:0}
+.ring-wrap svg{overflow:visible;display:block}
+circle{transform-origin:center center}
+.ring-bg{fill:none;stroke:var(--bg2);stroke-width:9;transition:stroke .4s}
+.ring-track{
+  fill:none;stroke-width:9;stroke-linecap:round;
+  stroke-dasharray:314.16;stroke-dashoffset:314.16;
+  transition:stroke-dashoffset 1.3s cubic-bezier(.4,0,.2,1),stroke .5s;
+  transform:rotate(-90deg);transform-origin:59px 59px;
+}
+.ring-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.ring-num{font-size:27px;font-weight:900;letter-spacing:-1.5px;line-height:1}
+.ring-lbl{font-size:9px;font-weight:700;letter-spacing:.6px;color:var(--text2);margin-top:1px;text-transform:uppercase}
+
+.ring-stats{flex:1;display:flex;flex-direction:column;gap:10px}
+.rstat{display:flex;align-items:center;gap:10px}
+.rstat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:1px}
+.rstat-lbl{font-size:11px;color:var(--text2);font-weight:500;margin-bottom:1px}
+.rstat-val{font-size:16px;font-weight:800;letter-spacing:-.3px}
+
+/* Macro bars inside ring card */
+.macro-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:18px}
+.ms-item{text-align:center}
+.ms-lbl{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text2);margin-bottom:6px}
+.ms-track{height:5px;border-radius:50px;background:var(--bg2);overflow:hidden;margin-bottom:4px}
+.ms-fill{height:100%;border-radius:50px;transition:width 1.1s cubic-bezier(.4,0,.2,1)}
+.ms-val{font-size:13px;font-weight:800}
+.ms-tgt{font-size:9px;color:var(--text3);margin-top:1px}
+
+/* Kcal bar */
+.kcal-progress{margin-top:14px}
+.kp-row{display:flex;justify-content:space-between;margin-bottom:6px}
+.kp-row span{font-size:11px;font-weight:600;color:var(--text2)}
+.kp-track{height:7px;background:var(--bg2);border-radius:50px;overflow:hidden}
+.kp-fill{height:100%;border-radius:50px;transition:width 1.2s cubic-bezier(.4,0,.2,1),background .5s}
+
+/* ═══════════════════════════════════════════
+   QUICK STATS ROW
+═══════════════════════════════════════════ */
+.qs-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 16px 12px}
+.qs{
+  background:var(--surface);border-radius:var(--r-sm);
+  padding:15px 10px 13px;box-shadow:var(--sh-sm);text-align:center;
+  transition:all .18s var(--ease);
+}
+.qs:active{transform:scale(.94)}
+.qs-icon{font-size:20px;margin-bottom:5px}
+.qs-num{font-size:18px;font-weight:900;letter-spacing:-.4px;line-height:1}
+.qs-lbl{font-size:9.5px;color:var(--text2);font-weight:600;margin-top:3px;letter-spacing:.3px;text-transform:uppercase}
+
+/* ═══════════════════════════════════════════
+   WORKOUT + SUPPLEMENT ROW
+═══════════════════════════════════════════ */
+/* Workout card */
+.workout-card{
+  background:var(--surface);border-radius:var(--r-sm);
+  padding:16px;box-shadow:var(--sh-sm);margin:0 16px 12px;
+  display:flex;align-items:center;gap:14px;cursor:pointer;
+  transition:all .2s var(--ease);border:2px solid transparent;
+}
+.workout-card.active-workout{
+  border-color:color-mix(in srgb,var(--green) 40%,transparent);
+  background:color-mix(in srgb,var(--green) 5%,var(--surface));
+}
+.workout-card:active{transform:scale(.97)}
+.wc-icon{
+  width:48px;height:48px;border-radius:14px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;
+  background:var(--surface2);
+  transition:all .25s var(--spring);
+}
+.workout-card.active-workout .wc-icon{background:color-mix(in srgb,var(--green) 15%,transparent)}
+.wc-info{flex:1}
+.wc-title{font-size:15px;font-weight:800;margin-bottom:2px}
+.wc-sub{font-size:12px;color:var(--text2)}
+.wc-toggle{
+  width:50px;height:28px;border-radius:14px;flex-shrink:0;
+  background:var(--bg2);position:relative;transition:background .3s;
+  cursor:pointer;
+}
+.workout-card.active-workout .wc-toggle{background:var(--green)}
+.wc-toggle::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:22px;height:22px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.workout-card.active-workout .wc-toggle::after{transform:translateX(22px)}
+
+/* Supp grid */
+.supp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 12px}
+.supp-card{
+  background:var(--surface);border-radius:var(--r-sm);
+  padding:13px 13px;box-shadow:var(--sh-sm);
+  display:flex;align-items:center;gap:10px;
+  cursor:pointer;transition:all .2s var(--ease);
+  border:1.5px solid transparent;
+}
+.supp-card.done{
+  border-color:color-mix(in srgb,var(--green) 35%,transparent);
+  background:color-mix(in srgb,var(--green) 6%,var(--surface));
+}
+.supp-card:active{transform:scale(.93)}
+.sc-dot{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  background:var(--surface2);border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;transition:all .25s var(--spring);
+}
+.supp-card.done .sc-dot{background:var(--green);border-color:var(--green);font-size:14px}
+.sc-info{min-width:0}
+.sc-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-dose{font-size:11px;color:var(--text2);margin-top:1px}
+
+/* ═══════════════════════════════════════════
+   MEAL PREVIEW (HOME)
+═══════════════════════════════════════════ */
+.mp-list{display:flex;flex-direction:column}
+.mp-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border);
+  cursor:pointer;transition:opacity .15s;
+}
+.mp-row:last-child{border-bottom:none;padding-bottom:0}
+.mp-row:first-child{padding-top:0}
+.mp-row:active{opacity:.55}
+.mp-left{display:flex;align-items:center;gap:11px}
+.mp-icon{
+  width:38px;height:38px;border-radius:12px;background:var(--surface2);
+  display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;
+}
+.mp-name{font-size:14px;font-weight:700;margin-bottom:2px}
+.mp-sub{font-size:11px;color:var(--text2)}
+.mp-right{display:flex;align-items:center;gap:8px}
+.mp-kcal{font-size:14px;font-weight:700;color:var(--text2)}
+.mp-btn{
+  width:26px;height:26px;border-radius:50%;background:var(--blue);
+  color:#fff;border:none;font-size:17px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:transform .2s var(--spring);
+}
+.mp-btn:active{transform:scale(.78)}
+
+/* ═══════════════════════════════════════════
+   LOG SCREEN
+═══════════════════════════════════════════ */
+.log-hdr{display:flex;justify-content:space-between;align-items:center;padding:4px 20px 10px}
+.log-date-pill{
+  font-size:12px;font-weight:700;color:var(--text2);
+  background:var(--surface2);border-radius:50px;padding:5px 13px;
+  border:1px solid var(--border);
+}
+
+/* Protein strip */
+.pstrip{
+  background:var(--surface);border-radius:var(--r-sm);
+  padding:13px 16px;margin:0 16px 12px;box-shadow:var(--sh-sm);
+  display:flex;align-items:center;gap:10px;
+}
+.pstrip-lbl{font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0}
+.pstrip-input{
+  flex:1;background:transparent;border:none;
+  font-family:var(--font);font-size:20px;font-weight:900;letter-spacing:-.5px;
+  color:var(--text);outline:none;min-width:0;
+}
+.pstrip-unit{font-size:12px;font-weight:700;color:var(--text3);flex-shrink:0}
+.pstrip-save{
+  background:var(--blue);color:#fff;border:none;
+  border-radius:var(--r-xs);padding:7px 13px;
+  font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;
+  transition:opacity .2s,transform .15s;
+}
+.pstrip-save:active{opacity:.8;transform:scale(.94)}
+
+/* Meal blocks */
+.meal-block{margin:0 16px 10px}
+.mb-head{
+  background:var(--surface);border-radius:var(--r-sm) var(--r-sm) 0 0;
+  padding:13px 16px 11px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.mb-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800}
+.mb-kcal{font-size:12px;font-weight:700;color:var(--text2)}
+.mb-body{
+  background:var(--surface);
+  border-radius:0 0 var(--r-sm) var(--r-sm);
+  border-top:1px solid var(--border);
+  overflow:hidden;
+}
+.food-row{
+  display:flex;align-items:center;padding:10px 16px;
+  border-bottom:1px solid var(--border);
+  animation:rowIn .22s var(--ease) both;
+}
+@keyframes rowIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.food-info{flex:1;min-width:0}
+.food-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.food-macros{font-size:11px;color:var(--text2);margin-top:1px}
+.food-kcal{font-size:14px;font-weight:800;margin:0 10px;flex-shrink:0}
+.food-del{
+  width:22px;height:22px;border-radius:50%;
+  background:color-mix(in srgb,var(--red) 12%,transparent);
+  color:var(--red);border:none;cursor:pointer;font-size:15px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .15s;
+}
+.food-del:active{background:var(--red);color:#fff}
+
+/* Quick add row */
+.qadd-row{
+  display:flex;align-items:center;gap:7px;
+  padding:9px 12px;background:var(--surface2);
+}
+.qadd-input{
+  flex:1;background:var(--bg2);border:none;border-radius:var(--r-xs);
+  padding:9px 11px;font-family:var(--font);font-size:13px;color:var(--text);
+  outline:none;transition:box-shadow .2s;min-width:0;
+}
+.qadd-input:focus{box-shadow:0 0 0 2px var(--blue)}
+.qadd-input::placeholder{color:var(--text3)}
+.qadd-num{
+  width:58px;background:var(--bg2);border:none;border-radius:var(--r-xs);
+  padding:9px 7px;font-family:var(--font);font-size:13px;color:var(--text);
+  text-align:center;outline:none;flex-shrink:0;
+  transition:box-shadow .2s;
+}
+.qadd-num:focus{box-shadow:0 0 0 2px var(--blue)}
+.qadd-num::placeholder{color:var(--text3)}
+.qadd-api-btn{
+  height:34px;padding:0 10px;border-radius:var(--r-xs);background:var(--surface3);
+  color:var(--blue);border:1px solid var(--border);
+  font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;
+  white-space:nowrap;flex-shrink:0;
+  transition:all .15s;
+}
+.qadd-api-btn:active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.qadd-confirm{
+  width:34px;height:34px;border-radius:50%;background:var(--blue);
+  color:#fff;border:none;font-size:20px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:transform .2s var(--spring),opacity .2s;
+}
+.qadd-confirm:active{transform:scale(.8);opacity:.8}
+
+/* ═══════════════════════════════════════════
+   FOOD SEARCH RESULTS
+═══════════════════════════════════════════ */
+.food-results{
+  background:var(--surface);border-radius:var(--r-sm);
+  box-shadow:var(--sh-lg);
+  margin:0 12px;overflow:hidden;
+  border:1px solid var(--border);
+  animation:fadeUp .2s var(--ease);
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.fr-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 14px;border-bottom:1px solid var(--border);
+  cursor:pointer;transition:background .15s;
+}
+.fr-item:last-child{border-bottom:none}
+.fr-item:active{background:var(--surface2)}
+.fr-name{font-size:13px;font-weight:600;margin-bottom:1px}
+.fr-macros{font-size:11px;color:var(--text2)}
+.fr-kcal{font-size:14px;font-weight:800;color:var(--blue)}
+.fr-loading{padding:16px;text-align:center;font-size:13px;color:var(--text2)}
+.fr-empty{padding:14px 16px;font-size:13px;color:var(--text3)}
+
+/* ═══════════════════════════════════════════
+   CALENDAR
+═══════════════════════════════════════════ */
+.cal-nav-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cal-month{font-size:19px;font-weight:900;letter-spacing:-.4px}
+.cal-btn{
+  width:34px;height:34px;border-radius:50%;background:var(--surface2);
+  border:none;cursor:pointer;font-size:16px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;transition:all .18s;
+}
+.cal-btn:active{transform:scale(.84)}
+.cal-wd-row{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:6px}
+.cal-wd{font-size:10px;font-weight:700;color:var(--text3);text-align:center;padding:3px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-cell{
+  aspect-ratio:1;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:500;cursor:pointer;position:relative;
+  transition:all .15s var(--ease);
+}
+.cal-cell:active{transform:scale(.8)}
+.cal-cell.other{color:var(--text3)}
+.cal-cell.today{background:var(--blue);color:#fff;font-weight:900}
+.cal-cell.selected:not(.today){background:var(--surface2);font-weight:800}
+.cal-cell.has-dot::after{
+  content:'';position:absolute;bottom:3px;
+  width:4px;height:4px;border-radius:50%;background:var(--green);
+}
+.cal-cell.today.has-dot::after{background:rgba(255,255,255,.75)}
+
+/* Day detail card */
+.day-kbig{font-size:42px;font-weight:900;letter-spacing:-2px;line-height:1}
+.day-ksub{font-size:12px;color:var(--text2);margin-top:4px;font-weight:600}
+.day-pillrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.day-pill{background:var(--surface2);border-radius:12px;padding:11px 8px;text-align:center}
+.day-pill-num{font-size:16px;font-weight:900;letter-spacing:-.3px}
+.day-pill-lbl{font-size:10px;color:var(--text2);font-weight:600;margin-top:2px}
+.edit-day-btn{
+  margin-top:14px;width:100%;padding:12px;border-radius:var(--r-sm);
+  background:var(--blue);color:#fff;border:none;
+  font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer;
+  transition:opacity .2s,transform .15s;
+}
+.edit-day-btn:active{opacity:.85;transform:scale(.97)}
+
+/* Workout badge on calendar */
+.workout-badge{
+  display:inline-flex;align-items:center;gap:5px;margin-top:8px;
+  background:color-mix(in srgb,var(--green) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--green) 25%,transparent);
+  color:var(--green);border-radius:50px;padding:4px 10px;font-size:11px;font-weight:700;
+}
+
+/* ═══════════════════════════════════════════
+   DAILY REPORT SCREEN
+═══════════════════════════════════════════ */
+.report-hero{
+  margin:0 16px 12px;
+  background:linear-gradient(135deg,var(--blue) 0%,color-mix(in srgb,var(--blue) 70%,var(--purple)) 100%);
+  border-radius:var(--r);padding:24px;color:#fff;
+  box-shadow:0 8px 24px color-mix(in srgb,var(--blue) 35%,transparent);
+}
+.rh-date{font-size:12px;font-weight:700;opacity:.75;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px}
+.rh-title{font-size:26px;font-weight:900;letter-spacing:-.6px;margin-bottom:4px}
+.rh-sub{font-size:13px;opacity:.75}
+
+.report-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 12px}
+.report-stat{
+  background:var(--surface);border-radius:var(--r-sm);padding:16px;
+  box-shadow:var(--sh-sm);
+}
+.rs-icon{font-size:22px;margin-bottom:8px}
+.rs-val{font-size:22px;font-weight:900;letter-spacing:-.5px;line-height:1}
+.rs-lbl{font-size:11px;color:var(--text2);font-weight:600;margin-top:4px}
+.rs-bar{height:4px;background:var(--bg2);border-radius:50px;overflow:hidden;margin-top:8px}
+.rs-bar-fill{height:100%;border-radius:50px;transition:width 1s}
+
+/* Supp report */
+.supp-report{display:flex;flex-direction:column;gap:8px}
+.sr-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;background:var(--surface2);border-radius:var(--r-xs);
+}
+.sr-left{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.sr-badge{
+  width:22px;height:22px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+}
+.sr-done{background:var(--green);color:#fff}
+.sr-miss{background:var(--surface3);color:var(--text3)}
+
+/* ═══════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════ */
+.settings-group{
+  background:var(--surface);border-radius:var(--r);overflow:hidden;
+  margin:0 16px 12px;box-shadow:var(--sh);
+}
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 16px;border-bottom:1px solid var(--border);
+}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:14px;font-weight:600}
+.setting-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.setting-input{
+  background:var(--bg2);border:none;border-radius:var(--r-xs);
+  padding:7px 10px;font-family:var(--font);font-size:14px;font-weight:800;
+  color:var(--text);width:78px;text-align:center;outline:none;
+  transition:box-shadow .2s;
+}
+.setting-input:focus{box-shadow:0 0 0 2px var(--blue)}
+.save-btn{
+  width:calc(100% - 32px);padding:14px;border-radius:var(--r-sm);
+  background:var(--blue);color:#fff;border:none;
+  font-family:var(--font);font-size:15px;font-weight:800;cursor:pointer;
+  margin:0 16px;transition:opacity .2s,transform .15s;
+}
+.save-btn:active{opacity:.85;transform:scale(.98)}
+.danger-btn{
+  width:calc(100% - 32px);padding:12px;border-radius:var(--r-sm);
+  background:color-mix(in srgb,var(--red) 8%,transparent);
+  color:var(--red);border:1px solid color-mix(in srgb,var(--red) 18%,transparent);
+  font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;
+  margin:0 16px;transition:all .2s;
+}
+.danger-btn:active{background:color-mix(in srgb,var(--red) 15%,transparent)}
+
+/* ═══════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);
+  z-index:300;display:flex;align-items:flex-end;
+  opacity:0;pointer-events:none;
+  transition:opacity .28s var(--ease);
+  backdrop-filter:blur(6px);
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-sheet{
+  background:var(--surface);border-radius:24px 24px 0 0;
+  padding:0 0 calc(24px + env(safe-area-inset-bottom));
+  width:100%;max-height:92dvh;overflow-y:auto;
+  transform:translateY(100%);
+  transition:transform .32s var(--spring);
+  scrollbar-width:none;
+}
+.modal-overlay.open .modal-sheet{transform:none}
+.modal-handle{width:38px;height:4px;border-radius:2px;background:var(--bg2);margin:12px auto 0}
+.modal-title{font-size:18px;font-weight:900;padding:16px 20px 2px;letter-spacing:-.4px}
+.modal-sub{font-size:12px;color:var(--text2);font-weight:600;padding:0 20px 14px}
+.modal-fields{padding:0 20px;display:flex;flex-direction:column;gap:12px}
+.modal-lbl{font-size:10px;font-weight:800;color:var(--text2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px}
+.modal-input{
+  width:100%;background:var(--bg2);border:none;border-radius:var(--r-sm);
+  padding:13px 14px;font-family:var(--font);font-size:16px;color:var(--text);
+  outline:none;transition:box-shadow .2s;
+}
+.modal-input:focus{box-shadow:0 0 0 2.5px var(--blue)}
+.modal-input::placeholder{color:var(--text3)}
+.modal-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.modal-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modal-search-btn{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:13px 14px;font-family:var(--font);font-size:14px;font-weight:700;
+  color:var(--blue);cursor:pointer;transition:all .18s;text-align:center;
+}
+.modal-search-btn:active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.modal-submit{
+  margin:16px 20px 0;width:calc(100% - 40px);padding:15px;
+  background:var(--blue);color:#fff;border:none;border-radius:var(--r-sm);
+  font-family:var(--font);font-size:16px;font-weight:800;cursor:pointer;
+  transition:opacity .2s,transform .15s;
+}
+.modal-submit:active{opacity:.85;transform:scale(.97)}
+/* Search results inside modal */
+.modal-results{margin:8px 20px 0;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--border)}
+.mr-item{
+  padding:11px 14px;border-bottom:1px solid var(--border);cursor:pointer;
+  transition:background .15s;
+}
+.mr-item:last-child{border-bottom:none}
+.mr-item:active{background:var(--surface2)}
+.mr-name{font-size:13px;font-weight:700;margin-bottom:2px}
+.mr-macros{font-size:11px;color:var(--text2)}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+.toast{
+  position:fixed;
+  top:calc(env(safe-area-inset-top) + 18px);
+  left:50%;transform:translateX(-50%) translateY(-70px);
+  background:color-mix(in srgb,var(--text) 93%,transparent);
+  color:var(--bg);padding:10px 18px;border-radius:50px;
+  font-size:13px;font-weight:700;white-space:nowrap;
+  z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.22);
+  transition:transform .32s var(--spring);
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ═══════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════ */
+@keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.anim{animation:cardIn .36s var(--ease) both}
+.d1{animation-delay:.04s}.d2{animation-delay:.08s}
+.d3{animation-delay:.12s}.d4{animation-delay:.16s}
+.d5{animation-delay:.20s}.d6{animation-delay:.24s}
+
+.scroll-pad{height:16px}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="screens">
+
+<!-- ══════════════════ HOME ══════════════════ -->
+<div class="screen active" id="screen-home">
+  <div class="home-hdr">
+    <div>
+      <div class="home-greeting" id="greetingTxt">Günaydın</div>
+      <div class="home-name">Bugün 💪</div>
+    </div>
+    <button class="icon-btn" onclick="toggleTheme()" id="themeBtn">☀️</button>
+  </div>
+  <div class="home-date-row">
+    <span class="pill" id="todayLabel">—</span>
+    <span class="pill" id="deficitPill" style="display:none"></span>
+  </div>
+
+  <!-- Ring -->
+  <div class="ring-card anim d1">
+    <div class="ring-inner">
+      <div class="ring-wrap">
+        <svg width="118" height="118" viewBox="0 0 118 118">
+          <circle class="ring-bg" cx="59" cy="59" r="50"/>
+          <circle class="ring-track" id="ringTrack" cx="59" cy="59" r="50" stroke="var(--blue)"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-num" id="ringNum">0</div>
+          <div class="ring-lbl">kcal</div>
+        </div>
+      </div>
+      <div class="ring-stats">
+        <div class="rstat">
+          <div class="rstat-dot" style="background:var(--blue)"></div>
+          <div>
+            <div class="rstat-lbl">Alınan</div>
+            <div class="rstat-val" id="rIntake">0 kcal</div>
+          </div>
+        </div>
+        <div class="rstat">
+          <div class="rstat-dot" style="background:var(--orange)"></div>
+          <div>
+            <div class="rstat-lbl">Hedef (TDEE)</div>
+            <div class="rstat-val" id="rGoal">2200 kcal</div>
+          </div>
+        </div>
+        <div class="rstat">
+          <div class="rstat-dot" style="background:var(--green)"></div>
+          <div>
+            <div class="rstat-lbl">Kalan</div>
+            <div class="rstat-val" id="rLeft">2200 kcal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="macro-strip">
+      <div class="ms-item">
+        <div class="ms-lbl">Protein</div>
+        <div class="ms-track"><div class="ms-fill" id="mfP" style="width:0%;background:var(--blue)"></div></div>
+        <div class="ms-val" id="mvP" style="color:var(--blue)">0g</div>
+        <div class="ms-tgt" id="mtP">/ 150g</div>
+      </div>
+      <div class="ms-item">
+        <div class="ms-lbl">Karb</div>
+        <div class="ms-track"><div class="ms-fill" id="mfC" style="width:0%;background:var(--orange)"></div></div>
+        <div class="ms-val" id="mvC" style="color:var(--orange)">0g</div>
+        <div class="ms-tgt" id="mtC">/ 220g</div>
+      </div>
+      <div class="ms-item">
+        <div class="ms-lbl">Yağ</div>
+        <div class="ms-track"><div class="ms-fill" id="mfF" style="width:0%;background:var(--yellow)"></div></div>
+        <div class="ms-val" id="mvF" style="color:var(--yellow)">0g</div>
+        <div class="ms-tgt" id="mtF">/ 60g</div>
+      </div>
+    </div>
+    <div class="kcal-progress">
+      <div class="kp-row">
+        <span id="kpLeft">0 kcal alındı</span>
+        <span id="kpRight" style="font-weight:800">0%</span>
+      </div>
+      <div class="kp-track"><div class="kp-fill" id="kpFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Quick stats -->
+  <div class="qs-row anim d2">
+    <div class="qs"><div class="qs-icon">⚖️</div><div class="qs-num" id="qsKg">—</div><div class="qs-lbl">kg</div></div>
+    <div class="qs"><div class="qs-icon">🔥</div><div class="qs-num" id="qsBmr">—</div><div class="qs-lbl">BMR</div></div>
+    <div class="qs"><div class="qs-icon">⚡</div><div class="qs-num" id="qsTdee">—</div><div class="qs-lbl">TDEE</div></div>
+  </div>
+
+  <!-- Workout toggle -->
+  <div class="workout-card anim d3" id="workoutCard" onclick="toggleWorkout()">
+    <div class="wc-icon" id="wcIcon">🏋️</div>
+    <div class="wc-info">
+      <div class="wc-title" id="wcTitle">Antrenman Günü</div>
+      <div class="wc-sub" id="wcSub">Bugün spora gittin mi?</div>
+    </div>
+    <div class="wc-toggle" id="wcToggle"></div>
+  </div>
+
+  <!-- Supplements -->
+  <div class="sec-row anim d3">
+    <span class="sec-lbl">Takviyeler</span>
+    <span class="sec-action" id="suppCountLbl">0/5 ✓</span>
+  </div>
+  <div class="supp-grid anim d4" id="suppGrid"></div>
+
+  <!-- Meal preview -->
+  <div class="sec-row anim d5">
+    <span class="sec-lbl">Öğünler</span>
+    <span class="sec-action" onclick="goTab('log')">Tümünü gör →</span>
+  </div>
+  <div class="card anim d5" style="padding:16px 20px">
+    <div class="mp-list" id="mealPreview"></div>
+  </div>
+  <div class="scroll-pad"></div>
+</div>
+
+<!-- ══════════════════ LOG ══════════════════ -->
+<div class="screen" id="screen-log">
+  <div class="log-hdr">
+    <div class="page-title" style="padding:0">Öğünler</div>
+    <div class="log-date-pill" id="logDatePill">—</div>
+  </div>
+
+  <!-- Protein strip -->
+  <div class="pstrip anim d1">
+    <span class="pstrip-lbl">💪 Protein</span>
+    <input class="pstrip-input" type="number" id="proteinInput" placeholder="0" min="0" max="500"/>
+    <span class="pstrip-unit">g</span>
+    <button class="pstrip-save" onclick="saveProtein()">Kaydet</button>
+  </div>
+
+  <div id="mealSections"></div>
+  <div class="scroll-pad"></div>
+</div>
+
+<!-- ══════════════════ REPORT ══════════════════ -->
+<div class="screen" id="screen-report">
+  <div class="page-title">Günlük Rapor</div>
+  <div id="reportContent"></div>
+  <div class="scroll-pad"></div>
+</div>
+
+<!-- ══════════════════ CALENDAR ══════════════════ -->
+<div class="screen" id="screen-calendar">
+  <div class="page-title">Takvim</div>
+  <div class="card anim d1">
+    <div class="cal-nav-row">
+      <button class="cal-btn" onclick="calNav(-1)">‹</button>
+      <div class="cal-month" id="calMonth">—</div>
+      <button class="cal-btn" onclick="calNav(1)">›</button>
+    </div>
+    <div class="cal-wd-row">
+      <div class="cal-wd">Pt</div><div class="cal-wd">Sa</div><div class="cal-wd">Ça</div>
+      <div class="cal-wd">Pe</div><div class="cal-wd">Cu</div><div class="cal-wd">Ct</div>
+      <div class="cal-wd">Pz</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+  <div class="card anim d2" id="dayCard">
+    <div id="dayDetailDate" style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:10px">Bir gün seç</div>
+    <div id="dayDetailBody"><div style="color:var(--text3);font-size:14px">Bu günde kayıt yok.</div></div>
+  </div>
+  <div class="scroll-pad"></div>
+</div>
+
+<!-- ══════════════════ SETTINGS ══════════════════ -->
+<div class="screen" id="screen-admin">
+  <div class="page-title">Ayarlar</div>
+  <div class="settings-group anim d1">
+    <div class="setting-row">
+      <div><div class="setting-label">⚖️ Kilo</div><div class="setting-sub">kg</div></div>
+      <input class="setting-input" type="number" id="sKg"/>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">🔥 BMR</div><div class="setting-sub">Dinlenim metabolizması</div></div>
+      <input class="setting-input" type="number" id="sBmr"/>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">⚡ TDEE</div><div class="setting-sub">Günlük kalori hedefi</div></div>
+      <input class="setting-input" type="number" id="sTdee"/>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">🥩 Protein Hedefi</div><div class="setting-sub">g / gün</div></div>
+      <input class="setting-input" type="number" id="sProtein"/>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">🍞 Karb Hedefi</div><div class="setting-sub">g / gün</div></div>
+      <input class="setting-input" type="number" id="sCarb"/>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">🫒 Yağ Hedefi</div><div class="setting-sub">g / gün</div></div>
+      <input class="setting-input" type="number" id="sFat"/>
+    </div>
+  </div>
+  <div style="margin:0 16px 14px">
+    <button class="save-btn" style="margin:0;width:100%" onclick="saveSettings()">💾 Kaydet</button>
+  </div>
+  <div class="sec-row"><span class="sec-lbl">Takviyeler</span></div>
+  <div class="settings-group anim d2" id="adminSuppList"></div>
+  <div style="margin:16px 16px 8px">
+    <button class="danger-btn" style="margin:0;width:100%" onclick="clearDay()">🗑️ Bugünü Temizle</button>
+  </div>
+  <div style="margin:0 16px 12px">
+    <button class="danger-btn" style="margin:0;width:100%;background:transparent" onclick="clearAll()">⚠️ Tüm Verileri Sil</button>
+  </div>
+  <div style="text-align:center;padding:18px 20px;font-size:11px;color:var(--text3)">Vita v3.0 · Kişisel Sağlık Takip</div>
+  <div class="scroll-pad"></div>
+</div>
+
+</div><!-- /screens -->
+
+<!-- Tab bar -->
+<div class="tab-bar">
+  <div class="tab active" id="tab-home" onclick="goTab('home')">
+    <div class="tab-icon">🏠</div>
+    <div class="tab-label">Ana Sayfa</div>
+  </div>
+  <div class="tab" id="tab-log" onclick="goTab('log')">
+    <div class="tab-icon">🍽️</div>
+    <div class="tab-label">Öğünler</div>
+  </div>
+  <div class="tab" id="tab-report" onclick="goTab('report')">
+    <div class="tab-icon">📊</div>
+    <div class="tab-label">Rapor</div>
+  </div>
+  <div class="tab" id="tab-calendar" onclick="goTab('calendar')">
+    <div class="tab-icon">📅</div>
+    <div class="tab-label">Takvim</div>
+  </div>
+  <div class="tab" id="tab-admin" onclick="goTab('admin')">
+    <div class="tab-icon">⚙️</div>
+    <div class="tab-label">Ayarlar</div>
+  </div>
+</div>
+</div><!-- /app -->
+
+<!-- ADD FOOD MODAL -->
+<div class="modal-overlay" id="foodModal" onclick="modalBgClick(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Yemek Ekle</div>
+    <div class="modal-sub" id="modalSubLabel">—</div>
+    <div class="modal-fields">
+      <!-- Edamam search -->
+      <div>
+        <div class="modal-lbl">Akıllı Arama (Edamam)</div>
+        <div style="display:flex;gap:8px">
+          <input class="modal-input" type="text" id="modalSearch" placeholder="ör. yumurta, tavuk göğsü…" style="flex:1"/>
+          <button class="modal-search-btn" style="flex-shrink:0;padding:0 14px" onclick="searchFood()">🔍 Ara</button>
+        </div>
+      </div>
+      <div id="modalResults" style="display:none"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin:2px 0">
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        <span style="font-size:11px;color:var(--text3);font-weight:600">ya da manuel gir</span>
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+      </div>
+      <div>
+        <div class="modal-lbl">Yemek Adı</div>
+        <input class="modal-input" type="text" id="modalName" placeholder="ör. Haşlanmış yumurta"/>
+      </div>
+      <div class="modal-grid3">
+        <div><div class="modal-lbl">Kalori</div><input class="modal-input" type="number" id="modalKcal" placeholder="kcal" min="0"/></div>
+        <div><div class="modal-lbl">Protein</div><input class="modal-input" type="number" id="modalProtein" placeholder="g" min="0"/></div>
+        <div><div class="modal-lbl">Karb</div><input class="modal-input" type="number" id="modalCarb" placeholder="g" min="0"/></div>
+      </div>
+      <div class="modal-grid2">
+        <div><div class="modal-lbl">Yağ</div><input class="modal-input" type="number" id="modalFat" placeholder="g" min="0"/></div>
+        <div><div class="modal-lbl">Miktar</div><input class="modal-input" type="text" id="modalAmount" placeholder="ör. 2 adet"/></div>
+      </div>
+    </div>
+    <button class="modal-submit" onclick="confirmAdd()">✓ Ekle</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════
+   EDAMAM CONFIG
+══════════════════════════════════════════ */
+const EDAMAM = { ID: '39c1941a', KEY: '8b343f630ee1e27b6cda05500c06a104' };
+
+async function searchEdamam(query) {
+  const url = `https://api.edamam.com/api/food-database/v2/parser?app_id=${EDAMAM.ID}&app_key=${EDAMAM.KEY}&ingr=${encodeURIComponent(query)}&nutrition-type=logging`;
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    return (d.hints || []).slice(0, 6).map(h => ({
+      label:   h.food.label,
+      kcal:    Math.round(h.food.nutrients.ENERC_KCAL || 0),
+      protein: Math.round(h.food.nutrients.PROCNT     || 0),
+      fat:     Math.round(h.food.nutrients.FAT        || 0),
+      carb:    Math.round(h.food.nutrients.CHOCDF     || 0),
+    }));
+  } catch (e) { return null; }
+}
+
+/* ══════════════════════════════════════════
+   DATA LAYER
+══════════════════════════════════════════ */
+const DB_KEY = 'vita_v4';
+const dbLoad  = () => { try { return JSON.parse(localStorage.getItem(DB_KEY)) || {}; } catch { return {}; } };
+const dbSave  = d => localStorage.setItem(DB_KEY, JSON.stringify(d));
+
+const DEFAULTS = { weight:73, bmr:1650, tdee:2200, proteinTarget:150, carbTarget:220, fatTarget:60, theme:'light' };
+
+const SUPPS = [
+  { id:'creatine',  emoji:'💪', name:'Creatine',    dose:'3g' },
+  { id:'collagen',  emoji:'🦴', name:'Collagen',     dose:'3 tablet' },
+  { id:'multivit',  emoji:'🌈', name:'Multivitamin', dose:'1 tablet' },
+  { id:'magnesium', emoji:'🧲', name:'Magnezyum',    dose:'1 tablet' },
+  { id:'d3k2',      emoji:'☀️', name:'D3 + K2',      dose:'1 damla' },
+];
+
+const CATS = [
+  { id:'breakfast', emoji:'🌅', label:'Sabah Kahvaltısı' },
+  { id:'lunch',     emoji:'☀️', label:'Öğle Yemeği' },
+  { id:'dinner',    emoji:'🌙', label:'Akşam Yemeği' },
+  { id:'snack',     emoji:'🍎', label:'Atıştırmalık' },
+];
+
+const p2 = n => String(n).padStart(2,'0');
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+}
+function getSettings()    { return { ...DEFAULTS, ...(dbLoad().settings || {}) }; }
+function getDay(k) {
+  return dbLoad()[k] || { meals:{ breakfast:[], lunch:[], dinner:[], snack:[] }, protein:0, carb:0, fat:0, supps:{}, workout:false };
+}
+function saveDay(k, data) { const db = dbLoad(); db[k] = data; dbSave(db); }
+function dayKcal(k)       { const d = getDay(k); return CATS.reduce((s,c) => s + (d.meals[c.id]||[]).reduce((a,i) => a+(i.kcal||0),0), 0); }
+function dayMacros(k) {
+  const d = getDay(k);
+  let p = d.protein||0, c = d.carb||0, f = d.fat||0;
+  CATS.forEach(cat => (d.meals[cat.id]||[]).forEach(i => { p+=i.protein||0; c+=i.carb||0; f+=i.fat||0; }));
+  return { protein:p, carb:c, fat:f };
+}
+
+/* ══════════════════════════════════════════
+   THEME
+══════════════════════════════════════════ */
+let theme = 'light';
+function applyTheme(t) {
+  theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  document.getElementById('themeBtn').textContent = t === 'dark' ? '🌙' : '☀️';
+  document.getElementById('themeColorMeta').content = t === 'dark' ? '#0f1729' : '#f0f4ff';
+}
+function toggleTheme() {
+  const nt = theme === 'light' ? 'dark' : 'light';
+  applyTheme(nt);
+  const db = dbLoad(); db.settings = {...(db.settings||{}), theme:nt}; dbSave(db);
+  showToast(nt === 'dark' ? '🌙 Karanlık mod' : '☀️ Aydınlık mod');
+}
+
+/* ══════════════════════════════════════════
+   NAV
+══════════════════════════════════════════ */
+let activeTab = 'home';
+function goTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  activeTab = tab;
+  ({ home:renderHome, log:renderLog, report:renderReport, calendar:renderCal, admin:renderAdmin })[tab]?.();
+}
+
+/* ══════════════════════════════════════════
+   HOME
+══════════════════════════════════════════ */
+function renderHome() {
+  const s   = getSettings();
+  const dk  = todayKey();
+  const day = getDay(dk);
+  const tot = dayKcal(dk);
+  const mac = dayMacros(dk);
+  const pct = Math.min(tot / s.tdee, 1);
+
+  // Ring
+  const col = pct >= .95 ? 'var(--red)' : pct >= .75 ? 'var(--orange)' : pct >= .5 ? 'var(--yellow)' : 'var(--blue)';
+  const ring = document.getElementById('ringTrack');
+  ring.style.strokeDashoffset = 314.16 * (1 - pct);
+  ring.style.stroke = col;
+  document.getElementById('ringNum').textContent = tot;
+
+  document.getElementById('rIntake').textContent = tot + ' kcal';
+  document.getElementById('rGoal').textContent   = s.tdee + ' kcal';
+  document.getElementById('rLeft').textContent   = Math.max(s.tdee - tot, 0) + ' kcal';
+
+  // Macros
+  const setBar = (fillId, valId, tgtId, val, tgt, color) => {
+    document.getElementById(fillId).style.width = Math.min((val/tgt)*100,100) + '%';
+    document.getElementById(valId).textContent  = val + 'g';
+    document.getElementById(tgtId).textContent  = '/ ' + tgt + 'g';
+  };
+  setBar('mfP','mvP','mtP', mac.protein, s.proteinTarget, 'var(--blue)');
+  setBar('mfC','mvC','mtC', mac.carb,    s.carbTarget,    'var(--orange)');
+  setBar('mfF','mvF','mtF', mac.fat,     s.fatTarget,     'var(--yellow)');
+
+  // Kcal bar
+  const pctN = Math.round(pct * 100);
+  document.getElementById('kpLeft').textContent  = tot + ' kcal alındı';
+  document.getElementById('kpRight').textContent = pctN + '%';
+  const kp = document.getElementById('kpFill');
+  kp.style.width = Math.min(pctN,100) + '%';
+  kp.style.background = col;
+
+  // Stats
+  document.getElementById('qsKg').textContent   = s.weight;
+  document.getElementById('qsBmr').textContent  = s.bmr;
+  document.getElementById('qsTdee').textContent = s.tdee;
+
+  // Date / greeting
+  const now = new Date();
+  const DAYS = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  document.getElementById('todayLabel').textContent = `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+  const h = now.getHours();
+  document.getElementById('greetingTxt').textContent = h < 12 ? '🌤 Günaydın' : h < 18 ? '👋 İyi günler' : '🌙 İyi akşamlar';
+
+  // Deficit pill
+  const diff = s.tdee - tot;
+  const dp = document.getElementById('deficitPill');
+  if (tot > 0) {
+    dp.style.display = 'inline-flex';
+    dp.textContent = diff > 0 ? `⬇️ ${diff} kcal açık` : `⬆️ ${Math.abs(diff)} kcal fazla`;
+    dp.style.color = diff > 0 ? 'var(--green)' : 'var(--red)';
+  } else { dp.style.display = 'none'; }
+
+  // Workout
+  const wc = document.getElementById('workoutCard');
+  const isWorkout = !!day.workout;
+  wc.classList.toggle('active-workout', isWorkout);
+  document.getElementById('wcTitle').textContent = isWorkout ? 'Antrenman Yapıldı! 💪' : 'Antrenman Günü';
+  document.getElementById('wcSub').textContent   = isWorkout ? 'Harika iş, devam et!' : 'Bugün spora gittin mi?';
+  document.getElementById('wcIcon').textContent  = isWorkout ? '🏆' : '🏋️';
+
+  // Supps
+  const suppGrid = document.getElementById('suppGrid');
+  suppGrid.innerHTML = '';
+  let done = 0;
+  SUPPS.forEach(sp => {
+    const on = !!(day.supps && day.supps[sp.id]);
+    if (on) done++;
+    const div = document.createElement('div');
+    div.className = 'supp-card' + (on ? ' done' : '');
+    div.innerHTML = `
+      <div class="sc-dot">${on ? '✓' : sp.emoji}</div>
+      <div class="sc-info">
+        <div class="sc-name">${sp.name}</div>
+        <div class="sc-dose">${sp.dose}</div>
+      </div>`;
+    div.onclick = () => toggleSupp(sp.id);
+    suppGrid.appendChild(div);
+  });
+  document.getElementById('suppCountLbl').textContent = `${done}/${SUPPS.length} ✓`;
+
+  // Meal preview
+  const mp = document.getElementById('mealPreview');
+  mp.innerHTML = '';
+  CATS.forEach(cat => {
+    const items = (getDay(dk).meals[cat.id] || []);
+    const kcal  = items.reduce((a,i) => a+(i.kcal||0), 0);
+    const div = document.createElement('div');
+    div.className = 'mp-row';
+    div.innerHTML = `
+      <div class="mp-left">
+        <div class="mp-icon">${cat.emoji}</div>
+        <div>
+          <div class="mp-name">${cat.label}</div>
+          <div class="mp-sub">${items.length} öğün${kcal ? ' · ' + kcal + ' kcal' : ''}</div>
+        </div>
+      </div>
+      <div class="mp-right">
+        ${kcal ? `<span class="mp-kcal">${kcal}</span>` : ''}
+        <button class="mp-btn" onclick="openModal('${cat.id}','${dk}')">+</button>
+      </div>`;
+    mp.appendChild(div);
+  });
+}
+
+function toggleWorkout() {
+  const dk  = todayKey();
+  const day = getDay(dk);
+  day.workout = !day.workout;
+  saveDay(dk, day);
+  renderHome();
+  showToast(day.workout ? '🏆 Antrenman kaydedildi!' : '↩ Antrenman kaldırıldı');
+}
+
+function toggleSupp(id) {
+  const dk  = todayKey();
+  const day = getDay(dk);
+  if (!day.supps) day.supps = {};
+  day.supps[id] = !day.supps[id];
+  saveDay(dk, day);
+  renderHome();
+  showToast(day.supps[id] ? '✅ ' + SUPPS.find(s=>s.id===id).name + ' alındı' : '↩ İşaret kaldırıldı');
+}
+
+/* ══════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════ */
+let _mCat = null, _mDate = null;
+
+function openModal(catId, dateKey) {
+  _mCat = catId; _mDate = dateKey || todayKey();
+  const cat = CATS.find(c => c.id === catId);
+  document.getElementById('modalSubLabel').textContent = cat.emoji + ' ' + cat.label;
+  ['modalSearch','modalName','modalKcal','modalProtein','modalCarb','modalFat','modalAmount']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('modalResults').style.display = 'none';
+  document.getElementById('foodModal').classList.add('open');
+  setTimeout(() => document.getElementById('modalSearch').focus(), 380);
+}
+
+function modalBgClick(e) {
+  if (e.target === document.getElementById('foodModal'))
+    document.getElementById('foodModal').classList.remove('open');
+}
+
+async function searchFood() {
+  const q = document.getElementById('modalSearch').value.trim();
+  if (!q) { showToast('⚠️ Arama terimi girin'); return; }
+  const res = document.getElementById('modalResults');
+  res.style.display = 'block';
+  res.innerHTML = '<div class="modal-fields" style="padding:12px 0"><div style="text-align:center;font-size:13px;color:var(--text2)">🔍 Aranıyor…</div></div>';
+  const results = await searchEdamam(q);
+  if (!results || results.length === 0) {
+    res.innerHTML = '<div style="padding:12px 14px;font-size:13px;color:var(--text3)">Sonuç bulunamadı. Manuel girin.</div>';
+    return;
+  }
+  res.innerHTML = '<div class="modal-results">' +
+    results.map((f,i) => `
+      <div class="mr-item" onclick="fillFromSearch(${i})">
+        <div class="mr-name">${f.label}</div>
+        <div class="mr-macros">${f.kcal} kcal · P:${f.protein}g · K:${f.carb}g · Y:${f.fat}g</div>
+      </div>`
+    ).join('') + '</div>';
+  res._data = results;
+}
+
+function fillFromSearch(idx) {
+  const f = document.getElementById('modalResults')._data[idx];
+  document.getElementById('modalName').value    = f.label;
+  document.getElementById('modalKcal').value    = f.kcal;
+  document.getElementById('modalProtein').value = f.protein;
+  document.getElementById('modalCarb').value    = f.carb;
+  document.getElementById('modalFat').value     = f.fat;
+  document.getElementById('modalResults').style.display = 'none';
+  showToast('✓ ' + f.label + ' seçildi');
+}
+
+function confirmAdd() {
+  const name = document.getElementById('modalName').value.trim();
+  if (!name) { showToast('⚠️ Yemek adı girin'); return; }
+  const item = {
+    name,
+    kcal:    parseInt(document.getElementById('modalKcal').value)    || 0,
+    protein: parseInt(document.getElementById('modalProtein').value) || 0,
+    carb:    parseInt(document.getElementById('modalCarb').value)    || 0,
+    fat:     parseInt(document.getElementById('modalFat').value)     || 0,
+    amount:  document.getElementById('modalAmount').value.trim(),
+  };
+  const day = getDay(_mDate);
+  if (!day.meals[_mCat]) day.meals[_mCat] = [];
+  day.meals[_mCat].push(item);
+  saveDay(_mDate, day);
+  document.getElementById('foodModal').classList.remove('open');
+  if (activeTab === 'log') renderLog(_mDate);
+  if (activeTab === 'home' || _mDate === todayKey()) renderHome();
+  showToast('✓ ' + name + ' eklendi');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('foodModal').classList.contains('open'))
+    confirmAdd();
+  if (e.key === 'Escape') document.getElementById('foodModal').classList.remove('open');
+});
+
+/* ══════════════════════════════════════════
+   LOG
+══════════════════════════════════════════ */
+let _logDate = null;
+
+function renderLog(dateKey) {
+  _logDate = dateKey || todayKey();
+  const day = getDay(_logDate);
+  const now = new Date(_logDate + 'T00:00:00');
+  const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  document.getElementById('logDatePill').textContent = now.getDate() + ' ' + MONTHS[now.getMonth()];
+  document.getElementById('proteinInput').value = day.protein || '';
+
+  const wrap = document.getElementById('mealSections');
+  wrap.innerHTML = '';
+  CATS.forEach((cat, ci) => {
+    const items    = day.meals[cat.id] || [];
+    const catKcal  = items.reduce((a,i) => a+(i.kcal||0), 0);
+    const block    = document.createElement('div');
+    block.className = 'meal-block anim d' + (ci+1);
+    block.innerHTML = `
+      <div class="mb-head">
+        <div class="mb-title"><span>${cat.emoji}</span>${cat.label}</div>
+        <div class="mb-kcal">${catKcal ? catKcal + ' kcal' : ''}</div>
+      </div>
+      <div class="mb-body">
+        ${items.map((item, idx) => `
+          <div class="food-row">
+            <div class="food-info">
+              <div class="food-name">${item.name}${item.amount ? ' <span style="color:var(--text3);font-size:11px">· '+item.amount+'</span>' : ''}</div>
+              <div class="food-macros">${item.kcal?item.kcal+' kcal':''}${item.protein?' · P:'+item.protein+'g':''}${item.carb?' · K:'+item.carb+'g':''}${item.fat?' · Y:'+item.fat+'g':''}</div>
+            </div>
+            <div class="food-kcal">${item.kcal || '—'}</div>
+            <button class="food-del" onclick="delFood('${_logDate}','${cat.id}',${idx})">×</button>
+          </div>`).join('')}
+        <div class="qadd-row">
+          <input class="qadd-input" type="text" placeholder="Hızlı ekle…" id="qn-${cat.id}"/>
+          <input class="qadd-num"   type="number" placeholder="kcal" id="qk-${cat.id}" min="0"/>
+          <button class="qadd-api-btn" onclick="openModal('${cat.id}','${_logDate}')">🔍 API</button>
+          <button class="qadd-confirm" onclick="quickAdd('${cat.id}')">+</button>
+        </div>
+      </div>`;
+    wrap.appendChild(block);
+
+    block.querySelector('#qn-'+cat.id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') quickAdd(cat.id);
+    });
+  });
+}
+
+function quickAdd(catId) {
+  const nEl = document.getElementById('qn-' + catId);
+  const kEl = document.getElementById('qk-' + catId);
+  const name = nEl.value.trim();
+  if (!name) { openModal(catId, _logDate); return; }
+  const day = getDay(_logDate);
+  if (!day.meals[catId]) day.meals[catId] = [];
+  day.meals[catId].push({ name, kcal: parseInt(kEl.value)||0, protein:0, carb:0, fat:0 });
+  saveDay(_logDate, day);
+  nEl.value = ''; kEl.value = '';
+  renderLog(_logDate);
+  if (_logDate === todayKey()) renderHome();
+  showToast('✓ Eklendi');
+}
+
+function delFood(dk, catId, idx) {
+  const day = getDay(dk);
+  day.meals[catId].splice(idx, 1);
+  saveDay(dk, day);
+  renderLog(dk);
+  if (dk === todayKey()) renderHome();
+  showToast('🗑️ Silindi');
+}
+
+function saveProtein() {
+  const dk  = _logDate || todayKey();
+  const day = getDay(dk);
+  day.protein = parseInt(document.getElementById('proteinInput').value) || 0;
+  saveDay(dk, day);
+  if (dk === todayKey()) renderHome();
+  showToast('✓ Protein kaydedildi');
+}
+
+/* ══════════════════════════════════════════
+   REPORT
+══════════════════════════════════════════ */
+function renderReport(dateKey) {
+  const dk  = dateKey || todayKey();
+  const day = getDay(dk);
+  const s   = getSettings();
+  const tot = dayKcal(dk);
+  const mac = dayMacros(dk);
+  const now = new Date(dk + 'T00:00:00');
+  const DAYS   = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const deficit = s.tdee - tot;
+  const isDeficit = deficit >= 0;
+  const suppDone = SUPPS.filter(sp => day.supps?.[sp.id]).length;
+
+  const wrap = document.getElementById('reportContent');
+  wrap.innerHTML = `
+    <!-- Hero -->
+    <div class="report-hero anim d1">
+      <div class="rh-date">${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}</div>
+      <div class="rh-title">${tot === 0 ? 'Veri Yok' : (isDeficit ? '🎯 Hedef İçinde' : '⚠️ Hedef Aşıldı')}</div>
+      <div class="rh-sub">${tot === 0 ? 'Bu gün için henüz öğün girilmedi.' : `${tot} kcal alındı · Hedef ${s.tdee} kcal · ${isDeficit ? deficit+' kcal açık' : Math.abs(deficit)+' kcal fazla'}`}</div>
+    </div>
+
+    <!-- Macro stats row -->
+    <div class="report-row anim d2">
+      <div class="report-stat">
+        <div class="rs-icon">🔥</div>
+        <div class="rs-val" style="color:${isDeficit?'var(--green)':'var(--red)'}">${tot}</div>
+        <div class="rs-lbl">kcal alındı</div>
+        <div class="rs-bar"><div class="rs-bar-fill" style="width:${Math.min((tot/s.tdee)*100,100)}%;background:${isDeficit?'var(--green)':'var(--red)'}"></div></div>
+      </div>
+      <div class="report-stat">
+        <div class="rs-icon">💪</div>
+        <div class="rs-val" style="color:var(--blue)">${mac.protein}</div>
+        <div class="rs-lbl">g protein</div>
+        <div class="rs-bar"><div class="rs-bar-fill" style="width:${Math.min((mac.protein/s.proteinTarget)*100,100)}%;background:var(--blue)"></div></div>
+      </div>
+      <div class="report-stat">
+        <div class="rs-icon">🍞</div>
+        <div class="rs-val" style="color:var(--orange)">${mac.carb}</div>
+        <div class="rs-lbl">g karbonhidrat</div>
+        <div class="rs-bar"><div class="rs-bar-fill" style="width:${Math.min((mac.carb/s.carbTarget)*100,100)}%;background:var(--orange)"></div></div>
+      </div>
+      <div class="report-stat">
+        <div class="rs-icon">🫒</div>
+        <div class="rs-val" style="color:var(--yellow)">${mac.fat}</div>
+        <div class="rs-lbl">g yağ</div>
+        <div class="rs-bar"><div class="rs-bar-fill" style="width:${Math.min((mac.fat/s.fatTarget)*100,100)}%;background:var(--yellow)"></div></div>
+      </div>
+    </div>
+
+    <!-- Workout & supplement status -->
+    <div class="report-row anim d3">
+      <div class="report-stat" style="grid-column:1/-1">
+        <div class="rs-icon">${day.workout ? '🏆' : '🛋️'}</div>
+        <div class="rs-val" style="color:${day.workout?'var(--green)':'var(--text2)'}">${day.workout ? 'Antrenman Yapıldı' : 'Off Day'}</div>
+        <div class="rs-lbl">spor durumu</div>
+      </div>
+    </div>
+
+    <!-- Kcal balance card -->
+    <div class="card anim d3">
+      <div style="font-size:11px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px">⚖️ Kalori Dengesi</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:13px;color:var(--text2)">BMR</span><span style="font-size:14px;font-weight:800">${s.bmr} kcal</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:13px;color:var(--text2)">TDEE</span><span style="font-size:14px;font-weight:800">${s.tdee} kcal</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:13px;color:var(--text2)">Alınan</span><span style="font-size:14px;font-weight:800">${tot} kcal</span>
+      </div>
+      <div style="height:1px;background:var(--border);margin:10px 0"></div>
+      <div style="display:flex;justify-content:space-between">
+        <span style="font-size:14px;font-weight:800">Net ${isDeficit?'Açık':'Fazla'}</span>
+        <span style="font-size:18px;font-weight:900;color:${isDeficit?'var(--green)':'var(--red)'}">${Math.abs(deficit)} kcal</span>
+      </div>
+    </div>
+
+    <!-- Supplements -->
+    <div class="sec-row anim d4"><span class="sec-lbl">Takviye Raporu</span><span style="font-size:13px;font-weight:700;color:var(--text2)">${suppDone}/${SUPPS.length}</span></div>
+    <div class="card anim d4" style="padding:14px 16px">
+      <div class="supp-report">
+        ${SUPPS.map(sp => {
+          const on = !!(day.supps?.[sp.id]);
+          return `<div class="sr-item">
+            <div class="sr-left">
+              <div class="sr-badge ${on?'sr-done':'sr-miss'}">${on?'✓':'—'}</div>
+              ${sp.emoji} ${sp.name}
+            </div>
+            <span style="font-size:11px;color:var(--text3);font-weight:600">${sp.dose}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Öğün özeti -->
+    <div class="sec-row anim d5"><span class="sec-lbl">Öğün Özeti</span></div>
+    <div class="card anim d5" style="padding:0;overflow:hidden">
+      ${CATS.map(cat => {
+        const items = day.meals[cat.id] || [];
+        const ck = items.reduce((a,i)=>a+(i.kcal||0),0);
+        return `<div style="padding:13px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:14px;font-weight:700">${cat.emoji} ${cat.label}</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px">${items.length} öğün${items.length > 0 ? ' · ' + items.map(i=>i.name).join(', ').slice(0,40) : ''}</div>
+          </div>
+          <div style="font-size:15px;font-weight:900;color:${ck?'var(--text)':'var(--text3)'}">${ck||'—'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+/* ══════════════════════════════════════════
+   CALENDAR
+══════════════════════════════════════════ */
+let calY, calM, selDate;
+
+function renderCal() {
+  const now = new Date();
+  if (!calY) calY = now.getFullYear();
+  if (calM == null) calM = now.getMonth();
+  if (!selDate) selDate = todayKey();
+  drawCal(); showDayDetail(selDate);
+}
+
+function calNav(dir) {
+  calM += dir;
+  if (calM > 11) { calM = 0; calY++; }
+  if (calM < 0)  { calM = 11; calY--; }
+  drawCal();
+}
+
+function drawCal() {
+  const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  document.getElementById('calMonth').textContent = MONTHS[calM] + ' ' + calY;
+  let dow = new Date(calY, calM, 1).getDay() - 1;
+  if (dow < 0) dow = 6;
+  const dim = new Date(calY, calM+1, 0).getDate();
+  const pdim = new Date(calY, calM, 0).getDate();
+  const todStr = todayKey();
+  const db = dbLoad();
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  let cells = [];
+  for (let i = dow-1; i >= 0; i--) cells.push({ d:pdim-i, cur:false });
+  for (let d = 1; d <= dim; d++) cells.push({ d, cur:true });
+  while (cells.length % 7 !== 0) cells.push({ d:cells.length-dow-dim+1, cur:false });
+  cells.forEach(cell => {
+    const div = document.createElement('div');
+    div.className = 'cal-cell';
+    if (!cell.cur) div.classList.add('other');
+    div.textContent = cell.d;
+    if (cell.cur) {
+      const dk = `${calY}-${p2(calM+1)}-${p2(cell.d)}`;
+      if (dk === todStr)  div.classList.add('today');
+      if (dk === selDate) div.classList.add('selected');
+      if (db[dk])         div.classList.add('has-dot');
+      div.onclick = () => { selDate = dk; drawCal(); showDayDetail(dk); };
+    }
+    grid.appendChild(div);
+  });
+}
+
+function showDayDetail(dk) {
+  const now = new Date(dk + 'T00:00:00');
+  const DAYS = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  document.getElementById('dayDetailDate').textContent =
+    `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  const db = dbLoad();
+  const body = document.getElementById('dayDetailBody');
+  if (!db[dk]) { body.innerHTML = '<div style="color:var(--text3);font-size:14px">Bu günde kayıt yok.</div>'; return; }
+  const s   = getSettings();
+  const tot = dayKcal(dk);
+  const mac = dayMacros(dk);
+  const day = getDay(dk);
+  const sd  = SUPPS.filter(sp => day.supps?.[sp.id]).length;
+  const over = tot >= s.tdee;
+  body.innerHTML = `
+    <div class="day-kbig" style="color:${over?'var(--red)':'var(--green)'}">${tot}</div>
+    <div class="day-ksub">kcal · Hedef: ${s.tdee} · ${over ? '⚠️ Fazla' : '✓ Hedef içinde'}</div>
+    ${day.workout ? '<div class="workout-badge">🏆 Antrenman yapıldı</div>' : ''}
+    <div class="day-pillrow">
+      <div class="day-pill">
+        <div class="day-pill-num" style="color:var(--blue)">${mac.protein}g</div>
+        <div class="day-pill-lbl">Protein</div>
+      </div>
+      <div class="day-pill">
+        <div class="day-pill-num" style="color:var(--green)">${sd}/${SUPPS.length}</div>
+        <div class="day-pill-lbl">Takviye</div>
+      </div>
+      <div class="day-pill">
+        <div class="day-pill-num" style="color:${over?'var(--red)':'var(--green)'}">${Math.max(s.tdee-tot,0)}</div>
+        <div class="day-pill-lbl">Kalan</div>
+      </div>
+    </div>
+    <button class="edit-day-btn" onclick="editDay('${dk}')">Bu Günü Düzenle →</button>`;
+}
+
+function editDay(dk) {
+  goTab('log'); renderLog(dk);
+  showToast('📅 ' + dk + ' düzenleniyor');
+}
+
+/* ══════════════════════════════════════════
+   ADMIN
+══════════════════════════════════════════ */
+function renderAdmin() {
+  const s = getSettings();
+  document.getElementById('sKg').value      = s.weight;
+  document.getElementById('sBmr').value     = s.bmr;
+  document.getElementById('sTdee').value    = s.tdee;
+  document.getElementById('sProtein').value = s.proteinTarget;
+  document.getElementById('sCarb').value    = s.carbTarget;
+  document.getElementById('sFat').value     = s.fatTarget;
+  const list = document.getElementById('adminSuppList');
+  list.innerHTML = '';
+  SUPPS.forEach(sp => {
+    const row = document.createElement('div');
+    row.className = 'setting-row';
+    row.innerHTML = `
+      <div><div class="setting-label">${sp.emoji} ${sp.name}</div><div class="setting-sub">${sp.dose}</div></div>
+      <span style="font-size:11px;color:var(--text3)">sabit</span>`;
+    list.appendChild(row);
+  });
+}
+
+function saveSettings() {
+  const db = dbLoad();
+  db.settings = {
+    weight:        parseInt(document.getElementById('sKg').value)      || 73,
+    bmr:           parseInt(document.getElementById('sBmr').value)     || 1650,
+    tdee:          parseInt(document.getElementById('sTdee').value)    || 2200,
+    proteinTarget: parseInt(document.getElementById('sProtein').value) || 150,
+    carbTarget:    parseInt(document.getElementById('sCarb').value)    || 220,
+    fatTarget:     parseInt(document.getElementById('sFat').value)     || 60,
+    theme
+  };
+  dbSave(db);
+  showToast('✅ Ayarlar kaydedildi');
+  renderHome();
+}
+
+function clearDay() {
+  if (!confirm('Bugünün verileri silinecek. Devam?')) return;
+  const db = dbLoad(); delete db[todayKey()]; dbSave(db);
+  renderHome(); showToast('🗑️ Temizlendi');
+}
+function clearAll() {
+  if (!confirm('TÜM veriler silinecek!')) return;
+  const db = dbLoad(); const s = db.settings;
+  dbSave(s ? { settings:s } : {});
+  renderHome(); showToast('⚠️ Tüm veriler silindi');
+}
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+let _toastT;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(_toastT);
+  _toastT = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+(function() {
+  const s = getSettings();
+  applyTheme(s.theme || 'light');
+  renderHome();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator)
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
